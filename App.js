@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { SafeAreaView, StatusBar, View, Text, TouchableOpacity, TextInput, ScrollView, FlatList } from 'react-native';
+import { StatusBar, View, Text, TouchableOpacity, TextInput, FlatList } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { colors } from './src/constants/colors';
+import CustomAlert from './src/components/CustomAlert';
+import ActivationScreen from './src/screens/ActivationScreen';  // 👈 این خط رو اضافه کن
+import { canAddStudent } from './src/utils/activation';  // 👈 مسیر رو اصلاح کن
 
 const Stack = createNativeStackNavigator();
 
@@ -13,18 +16,25 @@ const HomeScreen = ({ navigation }) => {
   const [searchText, setSearchText] = useState('');
 
   // لود کردن شاگردان از حافظه
-  useEffect(() => {
-    loadStudents();
-  }, []);
-
   const loadStudents = async () => {
     try {
-      const data = await AsyncStorage.getItem('@students');
+      const data = await AsyncStorage.getItem('students');
       if (data) setStudents(JSON.parse(data));
     } catch (error) {
       console.log('خطا در لود:', error);
     }
   };
+
+  useEffect(() => {
+    loadStudents();
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('focus', () => {
+      loadStudents();
+    });
+    return unsubscribe;
+  }, [navigation]);
 
   // فیلتر کردن بر اساس جستجو
   const filteredStudents = students.filter(s =>
@@ -52,7 +62,7 @@ const HomeScreen = ({ navigation }) => {
       {/* لیست شاگردان */}
       <FlatList
         data={filteredStudents}
-        keyExtractor={(item, index) => index.toString()}
+        keyExtractor={(item) => item.id || Math.random().toString()}
         renderItem={({ item }) => (
           <TouchableOpacity
             style={{
@@ -113,32 +123,62 @@ const AddStudentScreen = ({ navigation }) => {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [level, setLevel] = useState('مبتدی');
+  const [alertVisible, setAlertVisible] = useState(false);
+  const [alertMessage, setAlertMessage] = useState('');
+  const [alertType, setAlertType] = useState('success');
 
   const saveStudent = async () => {
     if (!name.trim()) {
-      alert('لطفاً نام شاگرد را وارد کنید');
+      setAlertMessage('لطفاً نام شاگرد را وارد کنید');
+      setAlertType('warning');
+      setAlertVisible(true);
+      setTimeout(() => setAlertVisible(false), 1500);
+      return;
+    }
+
+    // بررسی محدودیت تعداد
+    const allowed = await canAddStudent();
+    if (!allowed) {
+      setAlertMessage('⚠️ به حداکثر تعداد شاگردان در نسخه رایگان رسیده‌اید\nبرای افزودن بیشتر، اپ رو فعال کنید');
+      setAlertType('warning');
+      setAlertVisible(true);
+      setTimeout(() => {
+        setAlertVisible(false);
+        navigation.navigate('Activation');
+      }, 2000);
       return;
     }
 
     try {
-      // گرفتن لیست قبلی
-      const existing = await AsyncStorage.getItem('@students');
+      const existing = await AsyncStorage.getItem('students');
       const students = existing ? JSON.parse(existing) : [];
 
-      // اضافه کردن شاگرد جدید
-      students.push({
+      const newStudent = {
+        id: Date.now().toString(),
         name,
         phone,
         level,
         isSenior: false,
         joinDate: new Date().toLocaleDateString('fa-IR')
-      });
+      };
 
-      // ذخیره
-      await AsyncStorage.setItem('@students', JSON.stringify(students));
-      navigation.goBack();
+      students.push(newStudent);
+      await AsyncStorage.setItem('students', JSON.stringify(students));
+
+      setAlertMessage('✓ شاگرد با موفقیت اضافه شد');
+      setAlertType('success');
+      setAlertVisible(true);
+
+      setTimeout(() => {
+        setAlertVisible(false);
+        navigation.navigate('Home');
+      }, 1500);
+
     } catch (error) {
-      alert('خطا در ذخیره‌سازی');
+      setAlertMessage('خطا در ذخیره‌سازی');
+      setAlertType('error');
+      setAlertVisible(true);
+      setTimeout(() => setAlertVisible(false), 1500);
     }
   };
 
@@ -185,6 +225,13 @@ const AddStudentScreen = ({ navigation }) => {
       >
         <Text style={{ color: 'white', fontSize: 18 }}>ذخیره شاگرد</Text>
       </TouchableOpacity>
+
+      <CustomAlert
+        visible={alertVisible}
+        message={alertMessage}
+        type={alertType}
+        onClose={() => setAlertVisible(false)}
+      />
     </View>
   );
 };
@@ -243,6 +290,7 @@ export default function App() {
         <Stack.Screen name="Home" component={HomeScreen} options={{ title: '🏆 باشگاه کشتی' }} />
         <Stack.Screen name="AddStudent" component={AddStudentScreen} options={{ title: '➕ افزودن شاگرد' }} />
         <Stack.Screen name="StudentProfile" component={StudentProfileScreen} options={{ title: '📋 پروفایل شاگرد' }} />
+        <Stack.Screen name="Activation" component={ActivationScreen} options={{ title: '🔐 فعال‌سازی' }} />
       </Stack.Navigator>
     </NavigationContainer>
   );
