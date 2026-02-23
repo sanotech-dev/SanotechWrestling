@@ -5,7 +5,6 @@ const VALID_KEYS = [
   'WRESTLING2024',
   'COACH2024',
   'SANOTECH001',
-  'حسین باقری',
   'TESTMODE' // برای تست خودت
 ];
 
@@ -42,8 +41,32 @@ export const getStudentCount = async () => {
 // بررسی محدودیت قبل از اضافه کردن شاگرد جدید
 export const canAddStudent = async () => {
   const isActivated = await isAppActivated();
-  if (isActivated) return true; // اگه فعال شده، هر تعداد می‌تونه اضافه کنه
+  if (isActivated) return true;
 
   const count = await getStudentCount();
-  return count < 10; // حداکثر ۱۰ تا برای نسخه رایگان
+  return count < 10;
 };
+
+// سطح‌بندی دقیق کشتی
+export const wrestlingLevels = [
+  { id: 'beginner', name: 'مبتدی', color: '#4CAF50', minAge: 0, maxAge: 12 },
+  { id: 'intermediate', name: 'متوسط', color: '#2196F3', minAge: 13, maxAge: 15 },
+  { id: 'advanced', name: 'پیشرفته', color: '#FF9800', minAge: 16, maxAge: 18 },
+  { id: 'senior', name: 'ارشد', color: '#9C27B0', minAge: 19, maxAge: 99 },
+];
+
+// محاسبه سطح بر اساس سن
+export const calculateLevelByAge = (age) => {
+  if (age <= 12) return 'مبتدی';
+  if (age <= 15) return 'متوسط';
+  if (age <= 18) return 'پیشرفته';
+  return 'ارشد';
+};
+
+// رده‌های سنی UWW
+export const uwwCategories = [
+  { name: 'نونهالان (U15)', minAge: 13, maxAge: 14, weightClasses: ['38kg', '41kg', '44kg', '48kg', '52kg', '57kg', '62kg', '68kg', '75kg', '85kg'] },
+  { name: 'نوجوانان (U17)', minAge: 15, maxAge: 16, weightClasses: ['41kg', '44kg', '48kg', '52kg', '57kg', '62kg', '68kg', '75kg', '85kg', '100kg'] },
+  { name: 'جوانان (U20)', minAge: 17, maxAge: 19, weightClasses: ['48kg', '52kg', '57kg', '62kg', '68kg', '75kg', '82kg', '90kg', '100kg', '115kg'] },
+  { name: 'بزرگسالان', minAge: 20, maxAge: 99, weightClasses: ['50kg', '55kg', '60kg', '63kg', '67kg', '72kg', '77kg', '82kg', '87kg', '97kg', '125kg'] },
+];
