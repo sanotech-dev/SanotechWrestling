@@ -70,3 +70,21 @@ export const uwwCategories = [
   { name: 'جوانان (U20)', minAge: 17, maxAge: 19, weightClasses: ['48kg', '52kg', '57kg', '62kg', '68kg', '75kg', '82kg', '90kg', '100kg', '115kg'] },
   { name: 'بزرگسالان', minAge: 20, maxAge: 99, weightClasses: ['50kg', '55kg', '60kg', '63kg', '67kg', '72kg', '77kg', '82kg', '87kg', '97kg', '125kg'] },
 ];
+
+// تبدیل اعداد انگلیسی به فارسی
+export const toPersianNumber = (num) => {
+  if (num === null || num === undefined || num === '') return '';
+  const persianDigits = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+  return num.toString().replace(/\d/g, (d) => persianDigits[parseInt(d)]);
+};
+
+// تبدیل اعداد فارسی به انگلیسی
+export const toEnglishNumber = (str) => {
+  if (!str) return '';
+  const persianDigits = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+  let result = str.toString();
+  persianDigits.forEach((p, i) => {
+    result = result.replace(new RegExp(p, 'g'), i.toString());
+  });
+  return result;
+};
